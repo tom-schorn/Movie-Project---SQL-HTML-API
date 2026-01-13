@@ -2,7 +2,7 @@ import statistics
 import random
 
 import movies_storage_sql as storage
-
+import omdb_api as api
 
 def get_valid_movie_title(prompt):
     """Get a valid movie title from user input (not empty)."""
@@ -10,6 +10,10 @@ def get_valid_movie_title(prompt):
         try:
             title = input(prompt).strip()
             if title:
+                if api.get_movie_data(title) is not None:
+                    return title
+                else:   
+                    print("Movie not found in OMDB API. Please try again.")
                 return title
             else:
                 print("Movie title cannot be empty. Please try again.")
@@ -90,16 +94,12 @@ def add_movie():
         print("The Movie already exists.")
         return
 
-    movie_rating = get_valid_rating("Type the Ranking between 0.0-10.0: ")
-    if movie_rating is None:
-        return
-
-    movie_year = get_valid_year("Type the Year of release: ")
-    if movie_year is None:
-        return
-
     # Add movie to database using storage layer
-    storage.add_movie(movie_name, movie_year, movie_rating)
+    movie_data = api.get_movie_data(movie_name)
+    if movie_data:
+        storage.add_movie(movie_name, movie_data['year'], movie_data['rating'], movie_data['img_url'])
+    else:
+        print("Failed to retrieve movie data from OMDB API.")
 
 
 def del_movie():
