@@ -164,13 +164,18 @@ def search_worst_movie(movie_list):
     return worst_movie['title'], worst_movie['rating']
 
 
-def stats(movie_list):
+def stats():
     """Display statistical information about all movies."""
-    if not movie_list:
+    movie_dict = storage.list_movies()
+    if not movie_dict:
         print("No movies available")
         return
 
-    ratings = [movie['rating'] for movie in movie_list]
+    # Convert dict to list for helper functions
+    movie_list = [{'title': title, 'rating': values['rating'], 'Year_of_release': values['year']}
+                  for title, values in movie_dict.items()]
+
+    ratings = [values['rating'] for values in movie_dict.values()]
     print(f"Average rating: {sum(ratings) / len(ratings):.2f}")
     print(f"Median rating: {statistics.median(ratings)}")
     best_movie_name, best_movie_rating = search_best_movie(movie_list)
@@ -179,53 +184,40 @@ def stats(movie_list):
     print(f"Worst movie: {worst_movie_name}, {worst_movie_rating}")
 
 
-def random_movie(movie_list):
+def random_movie():
     """Display a randomly selected movie from the list."""
-    if movie_list:
-        random_movie = random.choice(movie_list)
-        print(f"{random_movie['title']}, {random_movie['rating']} ({random_movie['Year_of_release']})")
+    movie_dict = storage.list_movies()
+    if movie_dict:
+        title = random.choice(list(movie_dict.keys()))
+        values = movie_dict[title]
+        print(f"{title}, {values['rating']} ({values['year']})")
     else:
         print("No movies available")
 
 
-def find_movie(movie_list):
+def find_movie():
     """Search for movies by name (partial match allowed)."""
-    search_name = get_valid_movie_title("Type your moviename for search: ")
-    if search_name is None:
+    search_name = input("Type your moviename for search: ").strip()
+    if not search_name:
         return
 
+    movie_dict = storage.list_movies()
     found = False
-    for movie in movie_list:
-        if search_name.lower() in movie['title'].lower():
-            print(f"{movie['title']}, {movie['rating']} ({movie['Year_of_release']})")
+    for title, values in movie_dict.items():
+        if search_name.lower() in title.lower():
+            print(f"{title}, {values['rating']} ({values['year']})")
             found = True
     if not found:
         print("No movies found")
 
 
-def sort_by_rating(movie_list):
+def sort_by_rating():
     """Display movies sorted by rating in descending order."""
-    sorted_movies = sorted(movie_list, key=lambda x: x['rating'], reverse=True)
-    for movie in sorted_movies:
-        print(f"{movie['title']}, {movie['rating']} ({movie['Year_of_release']})")
-
-    """Display a bar chart of movie ratings."""
-    if not movie_list:
-        print("No movies available for histogram")
-        return
-
-    try:
-        titles = [movie['title'] for movie in movie_list]
-        ratings = [movie['rating'] for movie in movie_list]
-        plot.figure(figsize=(12, 6))
-        plot.bar(titles, ratings, color="r")
-        plot.xticks(rotation=-90)
-        plot.ylabel('Rating')
-        plot.title('Movie Ratings')
-        plot.tight_layout()
-        plot.show()
-    except Exception as e:
-        print(f"Error displaying histogram: {e}")
+    movie_dict = storage.list_movies()
+    # Sort by rating in descending order
+    sorted_movies = sorted(movie_dict.items(), key=lambda x: x[1]['rating'], reverse=True)
+    for title, values in sorted_movies:
+        print(f"{title}, {values['rating']} ({values['year']})")
 def generate_website():
     """Generate HTML website with movies from the database."""
     # Öffne die Datei index_template.html und lese den Inhalt ein
@@ -296,13 +288,13 @@ def main():
             elif command_int == 4:
                 update_rating()
             elif command_int == 5:
-                pass #stats()
+                stats()
             elif command_int == 6:
-                pass #random_movie()
+                random_movie()
             elif command_int == 7:
-                pass #find_movie()
+                find_movie()
             elif command_int == 8:
-                pass #sort_by_rating()
+                sort_by_rating()
             elif command_int == 9:
                 generate_website()
             
