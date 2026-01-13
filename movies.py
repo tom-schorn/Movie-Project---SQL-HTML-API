@@ -1,9 +1,7 @@
 import statistics
 import random
-import matplotlib.pyplot as plot
-import json
 
-import movie_storage
+import movies_storage_sql as storage
 
 
 def get_valid_movie_title(prompt):
@@ -72,22 +70,23 @@ def get_valid_menu_choice():
             return None
 
 
-def list_movies(movie_list):
+def list_movies():
     """Display all movies with their ratings and release years."""
-    print(f"{len(movie_list)} movies in total")
-    for movie in movie_list:
-        print(f"{movie['title']}: {movie['rating']} ({movie['Year_of_release']})")
+    movie_dict = storage.list_movies()
+    print(f"{len(movie_dict)} movies in total")
+    for movie, values in movie_dict.items():
+        print(f"{movie}: {values['rating']} ({values['year']})")
 
 
-def add_movie(movie_list):
-    """Add a new movie to the list with user input."""
+def add_movie():
+    """Add a new movie to the database with user input."""
     movie_name = get_valid_movie_title("Type the Moviename to add: ")
     if movie_name is None:
         return
 
-    movie_exists = any(movie['title'].lower() == movie_name.lower() for movie in movie_list)
-
-    if movie_exists:
+    # Check if movie already exists in database
+    movie_dict = storage.list_movies()
+    if movie_name in movie_dict or any(title.lower() == movie_name.lower() for title in movie_dict.keys()):
         print("The Movie already exists.")
         return
 
@@ -99,44 +98,52 @@ def add_movie(movie_list):
     if movie_year is None:
         return
 
-    movie_list.append({
-        "title": movie_name,
-        "rating": movie_rating,
-        "Year_of_release": movie_year
-    })
-    print("Added the Movie successfully")
+    # Add movie to database using storage layer
+    storage.add_movie(movie_name, movie_year, movie_rating)
 
 
-def del_movie(movie_list):
-    """Delete a movie from the list by name."""
+def del_movie():
+    """Delete a movie from the database by name."""
     req_movie = get_valid_movie_title("Type the Moviename: ")
     if req_movie is None:
         return
 
-    for i, movie in enumerate(movie_list):
-        if movie['title'].lower() == req_movie.lower():
-            del movie_list[i]
-            print("Deleted the Movie successfully")
-            return
-    print("The Movie doesn't exist")
+    # Check if movie exists in database
+    movie_dict = storage.list_movies()
+    movie_found = None
+    for title in movie_dict.keys():
+        if title.lower() == req_movie.lower():
+            movie_found = title
+            break
+
+    if movie_found:
+        storage.delete_movie(movie_found)
+    else:
+        print("The Movie doesn't exist")
 
 
-def update_rating(movie_list):
-    """Update the rating of an existing movie."""
+def update_rating():
+    """Update the rating of an existing movie in the database."""
     req_movie = get_valid_movie_title("Type the Moviename: ")
     if req_movie is None:
         return
 
-    for movie in movie_list:
-        if movie['title'].lower() == req_movie.lower():
-            new_movie_rating = get_valid_rating("Type the Ranking between 0.0-10.0: ")
-            if new_movie_rating is None:
-                return
+    # Check if movie exists in database
+    movie_dict = storage.list_movies()
+    movie_found = None
+    for title in movie_dict.keys():
+        if title.lower() == req_movie.lower():
+            movie_found = title
+            break
 
-            movie['rating'] = new_movie_rating
-            print("Updated the Movie successfully")
+    if movie_found:
+        new_movie_rating = get_valid_rating("Type the Ranking between 0.0-10.0: ")
+        if new_movie_rating is None:
             return
-    print("The Movie doesn't exist")
+
+        storage.update_movie(movie_found, new_movie_rating)
+    else:
+        print("The Movie doesn't exist")
 
 
 def search_best_movie(movie_list):
@@ -226,7 +233,7 @@ def show_histogram(movie_list):
 def main():
     """Main function to run the movie management program."""
         
-    movies = movie_storage.get_movies()
+    
     print("Welcome to the Movie Management System!")
 
     while True:
@@ -252,24 +259,23 @@ def main():
                 break
 
             if command_int == 1:
-                list_movies(movies)
+                list_movies()
             elif command_int == 2:
-                add_movie(movies)
+                add_movie()
             elif command_int == 3:
-                del_movie(movies)
+                del_movie()
             elif command_int == 4:
-                update_rating(movies)
+                update_rating()
             elif command_int == 5:
-                stats(movies)
+                pass #stats()
             elif command_int == 6:
-                random_movie(movies)
+                pass #random_movie()
             elif command_int == 7:
-                find_movie(movies)
+                pass #find_movie()
             elif command_int == 8:
-                sort_by_rating(movies)
+                pass #sort_by_rating()
             elif command_int == 9:
-                show_histogram(movies)
-            movie_storage.save_movies(movies)
+                pass #show_histogram()
             
         except KeyboardInterrupt:
             print("\n\nGoodbye!")
