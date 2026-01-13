@@ -209,8 +209,6 @@ def sort_by_rating(movie_list):
     for movie in sorted_movies:
         print(f"{movie['title']}, {movie['rating']} ({movie['Year_of_release']})")
 
-
-def show_histogram(movie_list):
     """Display a bar chart of movie ratings."""
     if not movie_list:
         print("No movies available for histogram")
@@ -228,7 +226,38 @@ def show_histogram(movie_list):
         plot.show()
     except Exception as e:
         print(f"Error displaying histogram: {e}")
+def generate_website():
+    """Generate HTML website with movies from the database."""
+    # Öffne die Datei index_template.html und lese den Inhalt ein
+    with open('index_template.html', 'r', encoding='utf-8') as file:
+        html_content = file.read()
 
+    # Ändere den Platzhalter __TEMPLATE_TITLE__ zu My Movie App
+    html_content = html_content.replace('__TEMPLATE_TITLE__', 'My Movie App')
+
+    # Hole alle Filme aus der SQL-Datenbank
+    movie_dict = storage.list_movies()
+
+    # Erstelle HTML für jeden Film
+    movie_grid_html = ""
+    for title, values in movie_dict.items():
+        movie_grid_html += f"""    <li>
+        <div class="movie">
+            <img class="movie-poster" src="{values['img_url']}">
+            <div class="movie-title">{title}</div>
+            <div class="movie-year">{values['year']}</div>
+        </div>
+    </li>
+"""
+
+    # Ändere den Platzhalter __TEMPLATE_MOVIE_GRID__
+    html_content = html_content.replace('__TEMPLATE_MOVIE_GRID__', movie_grid_html)
+
+    # Speichere den neuen Inhalt in der Datei index.html
+    with open('index.html', 'w', encoding='utf-8') as file:
+        file.write(html_content)
+
+    print("Website successfully generated! Open index.html in your browser.")
 
 def main():
     """Main function to run the movie management program."""
@@ -248,7 +277,7 @@ def main():
             print("6. Random movie")
             print("7. Search movie")
             print("8. Movies sorted by rating")
-            print("9. Show Histogram")
+            print("9. Generate Website")
             print("Press Enter to exit")
             print("=" * 40)
 
@@ -275,7 +304,7 @@ def main():
             elif command_int == 8:
                 pass #sort_by_rating()
             elif command_int == 9:
-                pass #show_histogram()
+                generate_website()
             
         except KeyboardInterrupt:
             print("\n\nGoodbye!")
